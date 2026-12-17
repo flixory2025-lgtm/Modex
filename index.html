@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#07061a">
 <title>Modex Admin</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 <style>
 :root{
   --bg:#07061a; --line:rgba(255,255,255,.14); --txt:#f3f2ff; --mut:#a3a2c4;
@@ -174,6 +175,11 @@ main{padding:30px 34px 60px;min-width:0;width:100%;max-width:1400px;margin:0 aut
 .barrow .tr{flex:1;height:10px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
 .barrow .tr i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--a),#22d3ee);transition:width 1s var(--ease)}
 .barrow .vl{width:44px;text-align:right;font-size:12px;color:var(--mut)}
+
+/* ===== platform ===== */
+.fa-android{color:#3ddc84}.fa-windows{color:#3ea6ff}
+#platSeg button{display:flex;align-items:center;justify-content:center;gap:9px;padding:13px;font-size:14px}
+#platSeg i{font-size:18px}
 
 /* ===== apps list ===== */
 .toolbar{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
@@ -430,6 +436,7 @@ main{padding:30px 34px 60px;min-width:0;width:100%;max-width:1400px;margin:0 aut
       <p class="sub">Search, filter, bulk action — shob ekhane।</p>
       <div class="toolbar">
         <div class="field"><input type="text" id="q" placeholder="🔍  App khujun…"></div>
+        <div class="field" style="flex:0"><select id="fPlat"><option value="">Shob platform</option><option value="android">Android</option><option value="windows">Windows</option></select></div>
         <div class="field" style="flex:0"><select id="fCat"></select></div>
         <div class="field" style="flex:0"><select id="fStat"><option value="">Shob status</option><option value="pub">Published</option><option value="draft">Draft</option><option value="feat">Featured</option><option value="trend">Trending</option></select></div>
         <div class="field" style="flex:0"><select id="fSort"><option value="new">Notun age</option><option value="old">Purono age</option><option value="clicks">Beshi clicks</option><option value="views">Beshi views</option><option value="name">A → Z</option></select></div>
@@ -446,6 +453,12 @@ main{padding:30px 34px 60px;min-width:0;width:100%;max-width:1400px;margin:0 aut
         <div>
           <div class="panel glass">
             <h3>📦 Basic info</h3>
+            <div class="field"><span class="lbl">Platform *</span>
+              <div class="seg" id="platSeg">
+                <button type="button" data-v="android"><i class="fa-brands fa-android"></i>Android</button>
+                <button type="button" data-v="windows"><i class="fa-brands fa-windows"></i>Windows</button>
+              </div>
+            </div>
             <div class="field"><label>App name *</label><input type="text" data-k="name" placeholder="Photo Studio Pro"></div>
             <div class="row2">
               <div class="field"><label>Developer *</label><input type="text" data-k="developer" placeholder="Modex Labs"></div>
@@ -473,8 +486,8 @@ main{padding:30px 34px 60px;min-width:0;width:100%;max-width:1400px;margin:0 aut
           </div>
 
           <div class="panel glass">
-            <h3>⬇️ APK download</h3>
-            <div class="field"><label>APK download link *</label><input type="url" data-k="downloadUrl" placeholder="https://mediafire.com/…/app.apk"></div>
+            <h3 id="dlTitle">⬇️ APK download</h3>
+            <div class="field"><label id="dlLabel">APK download link *</label><input type="url" data-k="downloadUrl" placeholder="https://mediafire.com/…/app.apk"></div>
             <div style="display:grid;gap:10px">
               <label class="sw"><span>⭐ Featured</span><input type="checkbox" data-k="featured"><span class="t"></span></label>
               <label class="sw"><span>🔥 Trending</span><input type="checkbox" data-k="trending"><span class="t"></span></label>
@@ -837,7 +850,7 @@ let form = blank();
 let firstLoad = true, flashIds = new Set(), selected = new Set();
 
 function blank() {
-  return { name:"", developer:"", category:"", version:"", size:"", downloads:"", rating:4.5, requires:"", description:"", whatsNew:"", iconUrl:"", bannerUrl:"", screenshots:[], downloadUrl:"", featured:false, trending:false, published:true };
+  return { platform:"android", name:"", developer:"", category:"", version:"", size:"", downloads:"", rating:4.5, requires:"", description:"", whatsNew:"", iconUrl:"", bannerUrl:"", screenshots:[], downloadUrl:"", featured:false, trending:false, published:true };
 }
 
 /* =========================================================
@@ -948,6 +961,7 @@ const rowHtml = (full = true) => (a, i = 0) => `
       <div class="tags">
         <span class="tag ${a.published !== false ? "g" : "r"}">${a.published !== false ? "Published" : "Draft"}</span>
         ${a.featured ? '<span class="tag y">Featured</span>' : ""}${a.trending ? '<span class="tag">Trending</span>' : ""}
+        <span class="tag c">${platIcon(a)} ${PLAT[platOf(a)].name}</span>
         <span class="tag c">👁 ${a.views} · ⬇ ${a.getClicks}</span>
       </div>
     </div>
@@ -962,8 +976,8 @@ const rowHtml = (full = true) => (a, i = 0) => `
   </div>`;
 
 function filtered() {
-  const q = $("#q").value.trim().toLowerCase(), c = $("#fCat").value, s = $("#fStat").value, so = $("#fSort").value;
-  let l = apps.filter(a => (!q || `${a.name} ${a.developer} ${a.category}`.toLowerCase().includes(q)) && (!c || a.category === c)
+  const q = $("#q").value.trim().toLowerCase(), c = $("#fCat").value, s = $("#fStat").value, so = $("#fSort").value, p = $("#fPlat").value;
+  let l = apps.filter(a => (!q || `${a.name} ${a.developer} ${a.category}`.toLowerCase().includes(q)) && (!c || a.category === c) && (!p || platOf(a) === p)
     && (!s || (s === "pub" ? a.published !== false : s === "draft" ? a.published === false : s === "feat" ? a.featured : a.trending)));
   const by = { new: (a, b) => b.createdAt - a.createdAt, old: (a, b) => a.createdAt - b.createdAt, clicks: (a, b) => b.getClicks - a.getClicks, views: (a, b) => b.views - a.views, name: (a, b) => a.name.localeCompare(b.name) };
   return l.sort(by[so]);
@@ -975,7 +989,7 @@ function renderList() {
   } else box.innerHTML = list.map(rowHtml(true)).join("");
   syncBars();
 }
-["q","fCat","fStat","fSort"].forEach(id => $("#" + id).addEventListener("input", renderList));
+["q","fPlat","fCat","fStat","fSort"].forEach(id => $("#" + id).addEventListener("input", renderList));
 
 function syncBars() {
   $("#bulkN").textContent = `${selected.size} selected`;
@@ -1038,6 +1052,26 @@ $("#bulkBar").addEventListener("click", async e => {
 /* =========================================================
    EDITOR
 ========================================================= */
+const PLAT = {
+  android: { name: "Android", file: "APK", requires: "Android 7.0+", url: "https://mediafire.com/…/app.apk" },
+  windows: { name: "Windows", file: "EXE / MSI", requires: "Windows 10+ (64-bit)", url: "https://mediafire.com/…/setup.exe" }
+};
+const platOf = a => a.platform === "windows" ? "windows" : "android";
+const platIcon = a => `<i class="fa-brands fa-${platOf(a)}"></i>`;
+
+function syncPlatform() {
+  const p = PLAT[platOf(form)];
+  $$("#platSeg button").forEach(b => { const on = b.dataset.v === platOf(form); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+  $("#dlTitle").textContent = `⬇️ ${p.file} download`;
+  $("#dlLabel").textContent = `${p.file} download link *`;
+  $('[data-k="downloadUrl"]').placeholder = p.url;
+  $('[data-k="requires"]').placeholder = p.requires;
+}
+$("#platSeg").addEventListener("click", e => {
+  const b = e.target.closest("[data-v]"); if (!b) return;
+  form.platform = b.dataset.v; syncPlatform(); renderPreview();
+});
+
 function fillCategorySelects() {
   const sel = $("#catSel");
   const list = [...cfg.categories];
@@ -1061,7 +1095,7 @@ function openEditor(a) {
     if (el.type === "checkbox") el.checked = !!form[k];
     else if (el.tagName !== "SELECT") el.value = form[k] ?? "";
   });
-  renderShots(); renderPreview();
+  syncPlatform(); renderShots(); renderPreview();
   ["iconUrl", "bannerUrl"].forEach(checkImg);
   go("edit");
 }
@@ -1129,7 +1163,7 @@ function renderPreview() {
       <div class="ph-hero" ${bg(cover)}><div class="ph-fade"></div><div class="ph-back">‹</div>
         <div class="ph-head">${ico}<div><h4>${esc(name)}</h4><small>${esc(dev)}</small></div></div></div>
       <div class="ph-body">
-        <div class="ph-row"><span class="ph-pill">${esc(f.category || "Category")}</span><span style="font-size:11px">${num(f.rating).toFixed(1)} ⭐</span><span class="ph-get">${esc(cfg.texts.getLabel)}</span></div>
+        <div class="ph-row"><span class="ph-pill">${platIcon(f)} ${esc(f.category || "Category")}</span><span style="font-size:11px">${num(f.rating).toFixed(1)} ⭐</span><span class="ph-get">${esc(cfg.texts.getLabel)}</span></div>
         <div class="ph-stats"><div><b>${esc(f.downloads || "—")}</b><small>Downloads</small></div><div><b>${esc(f.size || "—")}</b><small>Size</small></div><div><b>${esc(f.version || "—")}</b><small>Version</small></div></div>
         ${f.description ? `<div class="ph-desc">${esc(f.description)}</div>` : ""}
         ${f.screenshots.filter(isUrl).length ? `<div class="ph-sec">Screenshots</div><div class="ph-shots">${f.screenshots.filter(isUrl).map(s => `<img src="${esc(s)}" alt="">`).join("")}</div>` : ""}
@@ -1151,7 +1185,7 @@ function validate() {
   if (!f.version.trim()) e.push("Version dewa hoyni");
   if (!isUrl(f.iconUrl.trim())) e.push("App icon link valid noy (https:// diye shuru hote hobe)");
   if (f.bannerUrl.trim() && !isUrl(f.bannerUrl.trim())) e.push("Banner image link valid noy");
-  if (!isUrl(f.downloadUrl.trim())) e.push("APK download link valid noy");
+  if (!isUrl(f.downloadUrl.trim())) e.push(`${PLAT[platOf(f)].file} download link valid noy`);
   f.screenshots.forEach((s, i) => { if (s.trim() && !isUrl(s.trim())) e.push(`Screenshot #${i + 1} link valid noy`); });
   if (f.rating < 0 || f.rating > 5) e.push("Rating 0 theke 5 er moddhe hote hobe");
   return e;
@@ -1166,6 +1200,7 @@ $("#saveBtn").addEventListener("click", async () => {
   const L = loader(isEdit ? "Updating app…" : "Publishing app…", ["Data validate kora hocche", "Firebase e connect hocche", isEdit ? "Update save hocche" : "App publish hocche", "Modex e live"]);
   const f = form;
   const data = {
+    platform: platOf(f),
     name: f.name.trim(), developer: f.developer.trim(), category: f.category,
     version: f.version.trim(), size: f.size.trim(), downloads: f.downloads.trim(),
     rating: num(f.rating), requires: f.requires.trim(),
@@ -1188,7 +1223,7 @@ $("#saveBtn").addEventListener("click", async () => {
     await sleep(450); L.close();
     const r = await popup({
       type: "ok", title: isEdit ? "Update successful!" : "Publish successful!",
-      msg: `“${data.name}” ${data.published ? "ekhon Modex e live." : "draft hishebe save hoyeche."}`,
+      msg: `“${data.name}” (${PLAT[data.platform].name}) ${data.published ? "ekhon Modex e live." : "draft hishebe save hoyeche."}`,
       buttons: [{ id: "more", label: isEdit ? "Edit-e thakun" : "Notun app add" }, { id: "list", label: "Apps list", cls: "btn-p" }]
     });
     if (r === "more") { if (!isEdit) openEditor(null); } else go("apps");
@@ -1324,7 +1359,7 @@ $("#catChips").addEventListener("click", e => {
 function renderBanners() {
   const box = $("#bannerList");
   if (!draft.banners.length) { box.innerHTML = `<div class="empty glass" style="margin-bottom:14px"><div style="font-size:40px">🖼️</div><p style="margin-top:8px">Kono banner nei. “Banner add” chapun।</p></div>`; return; }
-  const opts = sel => `<option value="">App select…</option>` + apps.map(a => `<option value="${a.id}" ${a.id === sel ? "selected" : ""}>${esc(a.name)}</option>`).join("");
+  const opts = sel => `<option value="">App select…</option>` + apps.map(a => `<option value="${a.id}" ${a.id === sel ? "selected" : ""}>${esc(a.name)} (${PLAT[platOf(a)].name})</option>`).join("");
   box.innerHTML = draft.banners.map((b, i) => `
     <div class="bcard glass" data-bi="${i}" style="animation-delay:${i * 50}ms">
       <div class="bthumb" ${isUrl(b.imageUrl || "") ? `style="background-image:url('${esc(b.imageUrl)}')"` : ""}></div>
